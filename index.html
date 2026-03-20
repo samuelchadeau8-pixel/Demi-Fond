@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coach Demi-Fond</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-black p-4">
+
+<div id="app" class="max-w-xl mx-auto">
+
+<h1 class="text-3xl font-bold mb-6 text-center">🏃 Coach Demi-Fond</h1>
+
+<!-- Élève -->
+<div class="border-2 border-black rounded-2xl p-4 mb-4">
+<h2 class="font-bold text-lg">Élève</h2>
+<input id="name" placeholder="Prénom" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+<input id="vma" type="number" placeholder="VMA (km/h)" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+</div>
+
+<!-- Type -->
+<div class="border-2 border-black rounded-2xl p-4 mb-4">
+<h2 class="font-bold text-lg">Type de course</h2>
+<select id="type" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+<option value="time">Course au temps</option>
+<option value="distance">Course à la distance</option>
+</select>
+</div>
+
+<!-- Config -->
+<div id="config" class="border-2 border-black rounded-2xl p-4 mb-4"></div>
+
+<!-- % -->
+<div class="border-2 border-black rounded-2xl p-4 mb-4">
+<h2 class="font-bold text-lg">% VMA</h2>
+<select id="percent" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+<option>60</option><option>70</option><option>80</option>
+<option>90</option><option>100</option><option>110</option>
+</select>
+</div>
+
+<button onclick="startRace()" class="w-full bg-black text-white p-4 text-xl rounded-2xl">🚀 LANCER LA COURSE</button>
+
+<!-- Course -->
+<div id="race" class="hidden mt-6">
+
+<div class="text-center text-4xl font-bold" id="timer">0.0</div>
+
+<button onclick="hitPlot()" class="w-full mt-6 border-2 border-black p-8 text-2xl rounded-2xl">👆 TAPER PLOT</button>
+
+<div id="feedbackBox" class="mt-6 text-center p-6 rounded-2xl border-2 border-black">
+<div id="feedback" class="text-3xl font-bold">—</div>
+<div id="gap" class="text-xl mt-2">Écart: 0 s</div>
+</div>
+
+<div class="flex gap-3 mt-6">
+<button onclick="pauseRace()" class="flex-1 border-2 border-black p-4 rounded-2xl">⏸ Pause</button>
+<button onclick="stopRace()" class="flex-1 border-2 border-black p-4 rounded-2xl">⛔ Stop</button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+let interval;
+let startTime;
+let elapsed = 0;
+let paused = false;
+let plots = 0;
+let settings = {};
+
+const configDiv = document.getElementById('config');
+document.getElementById('type').addEventListener('change', renderConfig);
+renderConfig();
+
+function renderConfig(){
+ const type = document.getElementById('type').value;
+ if(type==='time'){
+ configDiv.innerHTML = `
+ <h2 class="font-bold text-lg">Durée</h2>
+ <input id="duration" type="number" placeholder="minutes" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+ <input id="plotDist" type="number" placeholder="distance entre plots (m)" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+ `;
+ } else {
+ configDiv.innerHTML = `
+ <h2 class="font-bold text-lg">Distance</h2>
+ <input id="distance" type="number" placeholder="distance totale (m)" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+ <input id="plotDist" type="number" placeholder="distance entre plots (m)" class="border-2 border-black w-full p-3 mt-2 rounded-xl">
+ `;
+ }
+}
+
+function startRace(){
+ const vma = parseFloat(document.getElementById('vma').value);
+ const percent = document.getElementById('percent').value/100;
+ const speed = vma*percent*1000/3600;
+ const plotDist = parseFloat(document.getElementById('plotDist').value);
+
+ settings = {speed, plotDist};
+
+ document.getElementById('race').classList.remove('hidden');
+ startTime = Date.now();
+ interval = setInterval(updateTimer,100);
+}
+
+function updateTimer(){
+ if(!paused){
+ elapsed = (Date.now()-startTime)/1000;
+ document.getElementById('timer').innerText = elapsed.toFixed(1);
+ }
+}
+
+function hitPlot(){
+ plots++;
+ const realTime = elapsed;
+ const expectedTime = (plots * settings.plotDist) / settings.speed;
+ const gap = realTime - expectedTime;
+
+ let msg="";
+ let color="";
+
+ if(gap < -2){ msg="Ralentis !"; color="bg-orange-400" }
+ else if(gap > 2){ msg="Accélère !"; color="bg-red-500 text-white" }
+ else { msg="Maintiens !"; color="bg-green-500 text-white" }
+
+ const box = document.getElementById('feedbackBox');
+ box.className = "mt-6 text-center p-6 rounded-2xl border-2 border-black " + color;
+
+ document.getElementById('feedback').innerText = msg;
+ document.getElementById('gap').innerText = "Écart: " + gap.toFixed(1) + " s";
+}
+
+function pauseRace(){
+ paused = !paused;
+}
+
+function stopRace(){
+ clearInterval(interval);
+ alert('Course terminée');
+ location.reload();
+}
+</script>
+
+</body>
+</html>
